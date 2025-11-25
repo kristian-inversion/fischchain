@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+
+# Hardhat
+cache/
+artifacts/
+typechain-types/
+
+# Foundry
+out/
+cache_forge/
+broadcast/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Coverage
+coverage/
+coverage.json
+lcov.info
+
+# Deployment artifacts
+deployments/*/solcInputs
+deployments/*/.chainId
+
+# Temporary files
+*.tmp
+*.temp
+
+# Private keys (never commit!)
+*.key
+*.pem
+private/
+
+# Build artifacts
+dist/
+build/
+
+# Test artifacts
+.testnet/
+

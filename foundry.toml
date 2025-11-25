@@ -1,0 +1,42 @@
+[profile.default]
+src = "contracts"
+out = "out"
+libs = ["node_modules"]
+test = "test/foundry"
+cache_path = "cache_forge"
+remappings = [
+    "forge-std/=node_modules/forge-std/",
+    "@openzeppelin/=node_modules/@openzeppelin/"
+]
+
+# Optimizer settings
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+
+# Solidity version
+solc_version = "0.8.20"
+evm_version = "shanghai"
+
+# Testing
+# Fuzz settings are now managed differently in newer forge versions
+
+# Gas reporting
+gas_reports = ["*"]
+
+# RPC endpoints
+[rpc_endpoints]
+local = "http://127.0.0.1:9650/ext/bc/fischchain/rpc"
+fuji = "https://api.avax-test.network/ext/bc/fischchain/rpc"
+mainnet = "${MAINNET_RPC_URL}"
+
+# Etherscan (for verification)
+[etherscan]
+avalanche = { key = "${SNOWTRACE_API_KEY}" }
+
+# Formatting
+[fmt]
+line_length = 100
+tab_width = 4
+bracket_spacing = true
+

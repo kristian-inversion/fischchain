@@ -1,0 +1,85 @@
+{
+  "name": "@fischchain/chain",
+  "version": "1.0.0",
+  "description": "Fischchain - Production Avalanche Subnet-EVM L1",
+  "author": "Fischchain Team",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "scripts": {
+    "compile": "npm run compile:foundry && npm run compile:hardhat",
+    "compile:foundry": "forge build",
+    "compile:hardhat": "hardhat compile",
+    "test": "npm run test:foundry && npm run test:hardhat",
+    "test:foundry": "forge test -vvv",
+    "test:hardhat": "hardhat test",
+    "test:coverage": "forge coverage",
+    "lint": "npm run lint:sol && npm run lint:ts",
+    "lint:sol": "solhint 'contracts/**/*.sol'",
+    "lint:ts": "eslint . --ext .ts",
+    "format": "prettier --write 'contracts/**/*.sol' 'scripts/**/*.ts' 'test/**/*.ts'",
+    "deploy:localhost": "hardhat run scripts/deployment/deploy-all.ts --network localhost",
+    "deploy:local": "hardhat run scripts/deployment/deploy-all.ts --network local",
+    "deploy:testnet": "hardhat run scripts/deployment/deploy-all.ts --network fuji",
+    "deploy:mainnet": "hardhat run scripts/deployment/deploy-all.ts --network mainnet",
+    "verify:testnet": "hardhat run scripts/deployment/verify-all.ts --network fuji",
+    "verify:mainnet": "hardhat run scripts/deployment/verify-all.ts --network mainnet",
+    "manage:fees": "hardhat run scripts/management/fee-manager.ts",
+    "manage:rewards": "hardhat run scripts/management/reward-manager.ts",
+    "manage:allowlist": "hardhat run scripts/management/allowlist-manager.ts",
+    "manage:minter": "hardhat run scripts/management/native-minter.ts",
+    "governance:propose": "hardhat run scripts/governance/propose.ts",
+    "governance:execute": "hardhat run scripts/governance/execute.ts",
+    "clean": "forge clean && hardhat clean",
+    "prepare": "husky install"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-foundry": "^1.1.1",
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "@openzeppelin/contracts": "^5.0.1",
+    "@openzeppelin/contracts-upgradeable": "^5.0.1",
+    "@typechain/ethers-v6": "^0.5.1",
+    "@typechain/hardhat": "^9.1.0",
+    "@types/chai": "^4.3.11",
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^20.10.6",
+    "@typescript-eslint/eslint-plugin": "^6.17.0",
+    "@typescript-eslint/parser": "^6.17.0",
+    "chai": "^4.3.10",
+    "dotenv": "^16.3.1",
+    "eslint": "^8.56.0",
+    "eslint-config-prettier": "^9.1.0",
+    "ethers": "^6.9.2",
+    "hardhat": "^2.19.4",
+    "hardhat-gas-reporter": "^1.0.9",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.1.1",
+    "prettier-plugin-solidity": "^1.3.1",
+    "solhint": "^4.1.1",
+    "solidity-coverage": "^0.8.5",
+    "ts-node": "^10.9.2",
+    "typechain": "^8.3.2",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "commander": "^11.1.0",
+    "inquirer": "^9.2.12"
+  },
+  "lint-staged": {
+    "*.sol": [
+      "solhint",
+      "prettier --write"
+    ],
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
+  }
+}
