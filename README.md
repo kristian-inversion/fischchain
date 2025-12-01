@@ -72,28 +72,6 @@ npm install
 # Deploy subnet
 avalanche subnet deploy fischchain-chain --local
 
-# Compile and test
-npm run compile
-npm test
-
-# Deploy contracts
-npm run deploy:local
-
-# Manage precompiles
-npm run manage:fees -- show
-npm run manage:rewards -- status
-```
-
-See [Quick Start Guide](./docs/QUICK_START.md) for detailed instructions.
-
-## Token Distribution
-
-| Allocation | Amount | Vesting |
-|------------|--------|---------|
-| Treasury | 400M FSH (40%) | Multisig controlled |
-| Strategic Investors | 250M FSH (25%) | 12mo cliff, 24mo linear |
-| Team | 200M FSH (20%) | 12mo cliff, 36mo linear |
-| Ecosystem | 150M FSH (15%) | Grant-based |
 
 ## Core Contracts
 
@@ -171,30 +149,4 @@ npm run manage:minter -- mint 0xRecipient 1000
 - [Deployment Guide](./docs/operations/deployment.md) - Local, testnet, and mainnet deployment
 - [Security Guide](./docs/security/README.md) - Security model and practices
 
-## Security
-
-- Multisig governance (Gnosis Safe 3/5)
-- Timelock for parameter changes (2 days minimum)
-- OpenZeppelin contract base implementations
-- Comprehensive test coverage (>90%)
-- External audits before mainnet launch
-
-Security issues: security@fischchain.xyz
-
-## Governance
-
-**Phase 1 (Current):** Core team multisig with timelock
-
-**Phase 2:** Expanded multisig with strategic partners
-
-**Phase 3:** DAO governance with token voting
-
-## License
-
-MIT License - see [LICENSE](./LICENSE)
-
-## Contact
-
-- Technical: dev@fischchain.xyz
-- Security: security@fischchain.xyz
 - Documentation: [docs/](./docs/)
