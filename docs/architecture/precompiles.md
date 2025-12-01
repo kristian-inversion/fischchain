@@ -1,12 +1,8 @@
-# Precompile Reference Guide
+# Precompile Reference
 
-Complete guide to Subnet-EVM precompiles on Fischchain.
+Subnet-EVM precompiles provide native blockchain features via fixed contract addresses.
 
-## What Are Precompiles?
-
-Precompiles are special smart contracts built directly into the blockchain at fixed addresses. They provide access to native blockchain features that would be impossible or impractical to implement in regular Solidity.
-
-## Precompile Addresses
+## Addresses
 
 | Precompile | Address |
 |------------|---------|
@@ -17,22 +13,11 @@ Precompiles are special smart contracts built directly into the blockchain at fi
 | Reward Manager | `0x0200000000000000000000000000000000000004` |
 | Warp Messenger | `0x0200000000000000000000000000000000000005` |
 
----
-
 ## Fee Manager
 
-**Address:** `0x0200000000000000000000000000000000000003`
+**Address:** `0x0200...0003`
 
-### Purpose
-
-Allows runtime updates to fee configuration without network upgrade or hard fork.
-
-### Use Cases
-
-- Adjust gas limits based on network load
-- Modify base fee for different economic conditions
-- Optimize fee parameters for user experience
-- Respond to spam attacks by increasing fees
+Runtime fee configuration without network upgrades.
 
 ### Functions
 
@@ -52,33 +37,18 @@ function getFeeConfig() external view returns (FeeConfig memory);
 function getFeeConfigLastChangedAt() external view returns (uint256);
 ```
 
-### Example Usage
+### Parameters
 
-```solidity
-import {IFeeManager} from "./interfaces/IFeeManager.sol";
+- **gasLimit**: Maximum gas per block (default: 20M)
+- **targetBlockRate**: Target block time in seconds (default: 2)
+- **minBaseFee**: Minimum base fee in wei (default: 25 gwei)
+- **targetGas**: Target gas usage per block (default: 10M)
+- **baseFeeChangeDenominator**: Rate of base fee adjustment (default: 48)
 
-IFeeManager feeManager = IFeeManager(0x0200000000000000000000000000000000000003);
-
-// Get current configuration
-IFeeManager.FeeConfig memory config = feeManager.getFeeConfig();
-
-// Update minimum base fee to 30 gwei
-feeManager.setFeeConfig(
-    config.gasLimit,
-    config.targetBlockRate,
-    30000000000, // 30 gwei
-    config.targetGas,
-    config.baseFeeChangeDenominator,
-    config.minBlockGasCost,
-    config.maxBlockGasCost,
-    config.blockGasCostStep
-);
-```
-
-### Management Script
+### Usage
 
 ```bash
-# Show current fee configuration
+# Show current config
 npm run manage:fees -- show
 
 # Update minimum base fee
@@ -88,21 +58,17 @@ npm run manage:fees -- update --minBaseFee 30
 npm run manage:fees -- update --gasLimit 25000000
 ```
 
----
-
 ## Reward Manager
 
-**Address:** `0x0200000000000000000000000000000000000004`
+**Address:** `0x0200...0004`
 
-### Purpose
+Controls transaction fee routing.
 
-Controls where transaction fees go: burned, sent to a treasury, or distributed to validators.
+### Modes
 
-### Fee Distribution Modes
-
-1. **BURN** (Default): All fees are burned (deflationary)
-2. **TREASURY**: All fees sent to a specific address
-3. **VALIDATORS**: Validators collect fees via `feeRecipient`
+1. **Burn Mode**: All fees burned (deflationary)
+2. **Treasury Mode**: All fees to specified address
+3. **Validator Mode**: Validators collect via `feeRecipient`
 
 ### Functions
 
@@ -114,58 +80,34 @@ function currentRewardAddress() external view returns (address);
 function areFeeRecipientsAllowed() external view returns (bool);
 ```
 
-### Example Usage
-
-```solidity
-import {IRewardManager} from "./interfaces/IRewardManager.sol";
-
-IRewardManager rewardManager = IRewardManager(0x0200000000000000000000000000000000000004);
-
-// Route all fees to treasury
-rewardManager.setRewardAddress(treasuryAddress);
-
-// Or allow validators to collect
-rewardManager.allowFeeRecipients();
-
-// Or return to burning
-rewardManager.disableRewards();
-```
-
-### Management Script
+### Usage
 
 ```bash
-# Show current reward configuration
+# Check status
 npm run manage:rewards -- status
 
-# Route fees to treasury
-npm run manage:rewards -- set-address 0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb1
+# Route to treasury
+npm run manage:rewards -- set-address 0xTreasuryAddress
 
-# Allow validators to collect fees
+# Allow validators to collect
 npm run manage:rewards -- allow-validators
 
-# Enable fee burning
+# Enable burning
 npm run manage:rewards -- enable-burn
 ```
 
----
-
 ## Native Minter
 
-**Address:** `0x0200000000000000000000000000000000000001`
+**Address:** `0x0200...0001`
 
-### Purpose
+Mint native FSH tokens. **Use with extreme caution** - inflates supply.
 
-Mint native FSH tokens on-chain. **EXTREMELY DANGEROUS** - inflates supply!
+### Warning
 
-### ⚠️ Security Warning
-
-This precompile should be used with **extreme caution**:
-- Increases total token supply
-- Can cause inflation and devalue tokens
-- Should only be used for:
-  - Emergency situations
-  - Validator rewards (if implemented)
-  - Specific tokenomics requirements
+Only use for:
+- Emergency situations
+- Validator rewards (if configured)
+- Specific tokenomic requirements
 
 ### Functions
 
@@ -177,54 +119,31 @@ function setEnabled(address addr) external;
 function setNone(address addr) external;
 ```
 
-### Example Usage
-
-```solidity
-import {INativeMinter} from "./interfaces/INativeMinter.sol";
-
-INativeMinter minter = INativeMinter(0x0200000000000000000000000000000000000001);
-
-// Check if address can mint
-uint256 role = minter.readAllowList(msg.sender);
-require(role == 1, "Not enabled to mint");
-
-// Mint 1000 FSH to validator rewards contract
-minter.mintNativeCoin(rewardsContract, 1000 ether);
-```
-
-### Management Script
+### Usage
 
 ```bash
-# Check mint permissions
-npm run manage:minter -- check 0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb1
+# Check permissions
+npm run manage:minter -- check 0xAddress
 
-# Grant mint permission (admin only)
-npm run manage:minter -- enable 0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb1
+# Grant permission (admin only)
+npm run manage:minter -- enable 0xAddress
 
-# Mint tokens (enabled addresses only)
+# Mint tokens (enabled address)
 npm run manage:minter -- mint 0xRecipient 1000
 ```
 
----
+## AllowList Precompiles
 
-## AllowList (Contract Deployer & Transaction)
+**Addresses:** `0x0200...0000` (Contract Deployer), `0x0200...0002` (Transaction)
 
-**Addresses:**
-- Contract Deployer: `0x0200000000000000000000000000000000000000`
-- Transaction AllowList: `0x0200000000000000000000000000000000000002`
-
-### Purpose
-
-Create permissioned blockchains where only approved addresses can:
-- Deploy smart contracts (Contract Deployer AllowList)
-- Send transactions (Transaction AllowList)
+Control who can deploy contracts or send transactions.
 
 ### Roles
 
 - **None (0)**: No permissions
 - **Enabled (1)**: Can deploy contracts / send transactions
-- **Admin (2)**: Full control, can manage all roles
-- **Manager (3)**: Can manage Enabled role only
+- **Manager (3)**: Can manage Enabled role
+- **Admin (2)**: Full control
 
 ### Functions
 
@@ -236,82 +155,58 @@ function setNone(address addr) external;
 function readAllowList(address addr) external view returns (uint256 role);
 ```
 
-### Example Usage
-
-```solidity
-import {IAllowList} from "./interfaces/IAllowList.sol";
-
-IAllowList deployer = IAllowList(0x0200000000000000000000000000000000000000);
-
-// Check if address can deploy contracts
-uint256 role = deployer.readAllowList(developerAddress);
-
-// Grant deploy permission
-deployer.setEnabled(developerAddress);
-
-// Revoke permission
-deployer.setNone(developerAddress);
-```
-
-### Management Script
-
-```bash
-# Check address role
-npm run manage:allowlist -- check --address 0x742d35... --type deployer
-
-# Add enabled address
-npm run manage:allowlist -- add --address 0x742d35... --type deployer
-
-# Remove address
-npm run manage:allowlist -- remove --address 0x742d35... --type deployer
-```
-
 ### Fischchain Configuration
 
-**Contract Deployer AllowList**: ❌ **DISABLED**
+Both allowlists are **disabled** on Fischchain:
 - Anyone can deploy contracts
-- Supports permissionless innovation
-
-**Transaction AllowList**: ❌ **DISABLED**
 - Anyone can send transactions
 - Fully permissionless at EVM layer
 
----
+### Usage (if enabled)
+
+```bash
+# Check role
+npm run manage:allowlist -- check --address 0xAddr --type deployer
+
+# Grant permission
+npm run manage:allowlist -- add --address 0xAddr --type deployer
+
+# Revoke permission
+npm run manage:allowlist -- remove --address 0xAddr --type deployer
+```
 
 ## Warp Messenger
 
-**Address:** `0x0200000000000000000000000000000000000005`
+**Address:** `0x0200...0005`
 
-### Purpose
-
-Enable cross-subnet communication via Avalanche Warp Messaging (AWM).
-
-### Use Cases
-
-- Bridge assets between subnets
-- Cross-chain oracle data
-- Multi-subnet applications
-- L1 ↔ C-Chain communication
+Avalanche Warp Messaging for cross-subnet communication.
 
 ### Functions
 
 ```solidity
-function sendWarpMessage(bytes calldata payload) external returns (bytes32 messageID);
+function sendWarpMessage(bytes calldata payload) external returns (bytes32);
 function getVerifiedWarpMessage(uint256 index) external view returns (WarpMessage memory);
 function getVerifiedWarpBlockHash(uint256 index) external view returns (WarpBlockHash memory);
 function getBlockchainID() external view returns (bytes32);
 ```
 
-### Example: Cross-Subnet Bridge
+### Use Cases
+
+- Cross-subnet asset bridges
+- Oracle data delivery
+- Multi-subnet applications
+- L1 ↔ C-Chain communication
+
+### Example
 
 ```solidity
 import {IWarpMessenger} from "./interfaces/IWarpMessenger.sol";
 
 contract SimpleBridge {
-    IWarpMessenger warp = IWarpMessenger(0x0200000000000000000000000000000000000005);
+    IWarpMessenger warp = IWarpMessenger(0x0200...0005);
     
     function bridgeTokens(uint256 amount) external {
-        // Lock tokens locally
+        // Lock tokens
         token.transferFrom(msg.sender, address(this), amount);
         
         // Send warp message
@@ -320,97 +215,109 @@ contract SimpleBridge {
     }
     
     function receiveTokens() external {
-        // Receive warp message
+        // Receive and verify message
         IWarpMessenger.WarpMessage memory message = warp.getVerifiedWarpMessage(0);
         
-        // Decode and process
+        // Process
         (address recipient, uint256 amount) = abi.decode(message.payload, (address, uint256));
         token.mint(recipient, amount);
     }
 }
 ```
 
----
+## Access Control
 
-## Access Control Best Practices
+### Admin Security
 
-### Admin Address Security
+**Requirements:**
+- Must be Gnosis Safe multisig (minimum 3/5)
+- Hardware wallet signers only
+- Geographic distribution
+- Regular testing
 
-1. **Use Multisig**: Never use EOA as admin
-   ```
-   Gnosis Safe 3/5 or 5/9 multisig
-   ```
+**Best Practices:**
+- Use timelock for all changes
+- Announce changes publicly
+- Monitor all admin transactions
+- Never use EOAs as admins
 
-2. **Hardware Wallets**: All signers should use hardware wallets
+### Role Hierarchy
 
-3. **Timelock**: Add timelock for critical changes
-   ```
-   Multisig → Timelock → Precompile
-   ```
+```
+Admin (2)
+├─ Can set any role
+├─ Full control over precompile
+└─ Should be multisig + timelock
 
-4. **Monitoring**: Alert on all admin transactions
+Manager (3)
+├─ Can manage Enabled addresses
+└─ Limited delegation capability
 
-### Role Management
+Enabled (1)
+├─ Can use precompile features
+└─ Cannot modify roles
 
-1. **Principle of Least Privilege**
-   - Only grant necessary roles
-   - Use Manager role for delegation
-   - Regularly audit enabled addresses
+None (0)
+└─ No permissions
+```
 
-2. **Emergency Procedures**
-   - Document who has admin access
-   - Have emergency contact list
-   - Practice incident response
+### Genesis Configuration
 
-3. **Key Rotation**
-   - Rotate admin addresses periodically
-   - Use timelock for rotation
-   - Maintain backup signers
+```json
+{
+  "feeManagerConfig": {
+    "adminAddresses": ["0xMultisigAddress"],
+    "enabledAddresses": [],
+    "managerAddresses": []
+  }
+}
+```
 
----
-
-## Testing Precompiles Locally
-
-### Setup Local Network
+## Testing Locally
 
 ```bash
-# Deploy subnet with precompiles enabled
+# Deploy subnet
 make subnet-deploy-local
 
-# Deploy helper contracts
+# Deploy contracts
 npm run deploy:local
+
+# Test Fee Manager
+npx hardhat console --network local
+> const fm = await ethers.getContractAt("IFeeManager", "0x0200...0003")
+> const config = await fm.getFeeConfig()
+> console.log("Gas limit:", config.gasLimit)
+
+# Test Reward Manager
+> const rm = await ethers.getContractAt("IRewardManager", "0x0200...0004")
+> await rm.setRewardAddress(treasuryAddress)
 ```
 
-### Test Fee Manager
+## Security Considerations
 
-```typescript
-const feeManager = await ethers.getContractAt(
-  "IFeeManager",
-  "0x0200000000000000000000000000000000000003"
-);
+### Fee Manager
+- Incorrect gas limits can halt the network
+- Base fee changes affect user costs
+- Always test on devnet first
 
-const config = await feeManager.getFeeConfig();
-console.log("Current gas limit:", config.gasLimit);
-```
+### Reward Manager
+- Changing reward address redirects all fees
+- Validator mode can be exploited if not coordinated
+- Monitor fee distribution regularly
 
-### Test Reward Manager
+### Native Minter
+- Increases total supply (inflationary)
+- Can devalue existing tokens
+- Restrict to absolute emergencies
+- Use multisig + timelock always
 
-```typescript
-const rewardManager = await ethers.getContractAt(
-  "IRewardManager",
-  "0x0200000000000000000000000000000000000004"
-);
-
-await rewardManager.setRewardAddress(treasuryAddress);
-console.log("Reward address set");
-```
-
----
+### AllowLists
+- Can lock out users if misconfigured
+- Admin should always be multisig
+- Have emergency recovery plan
 
 ## Related Documentation
 
 - [Architecture Overview](./README.md)
-- [Genesis Configuration](./genesis.md)
 - [Deployment Guide](../operations/deployment.md)
 - [Security Guide](../security/README.md)
-

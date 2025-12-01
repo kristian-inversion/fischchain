@@ -1,277 +1,226 @@
 # Deployment Guide
 
-Step-by-step guide for deploying Fischchain from development to production.
-
-## Table of Contents
-
-1. [Prerequisites](#prerequisites)
-2. [Local Development](#local-development)
-3. [Testnet Deployment](#testnet-deployment)
-4. [Mainnet Deployment](#mainnet-deployment)
-5. [Post-Deployment](#post-deployment)
-6. [Troubleshooting](#troubleshooting)
-
----
+Deployment procedures for Fischchain from local to production.
 
 ## Prerequisites
 
-### Required Software
-
-- **Node.js** 18+ and npm
-- **Foundry** (latest version)
-- **Avalanche-CLI** 1.4.0+
-- **Git**
-- **Docker** (optional, for local network)
-
-### Installation
+Required tools:
+- Node.js 18+ and npm
+- Foundry (forge, cast)
+- Avalanche CLI 1.4.0+
+- Git
 
 ```bash
-# Install Node.js dependencies
-npm install
-
-# Install Foundry
-curl -L https://foundry.paradigm.xyz | bash
-foundryup
-
-# Install Avalanche-CLI
-curl -sSfL https://raw.githubusercontent.com/ava-labs/avalanche-cli/main/scripts/install.sh | sh -s
-
 # Verify installations
 node --version
 forge --version
 avalanche --version
-```
 
-### Environment Setup
+# Install dependencies
+npm install
 
-```bash
-# Copy environment template
+# Configure environment
 cp .env.example .env
-
-# Edit .env with your configuration
-# NEVER commit real private keys!
 ```
-
----
 
 ## Local Development
 
-### 1. Start Local Avalanche Network
+### 1. Deploy Subnet
 
 ```bash
-# Create subnet with devnet genesis
+# Create and deploy subnet
 avalanche subnet create fischchain-chain \
   --genesis ./genesis/devnet/genesis.json \
   --evm
 
-# Deploy locally
 avalanche subnet deploy fischchain-chain --local
+
+# Note the RPC URL and Chain ID
 ```
 
-Expected output:
-```
-✓ Subnet deployed successfully
-RPC URL: http://127.0.0.1:9650/ext/bc/fischchain/rpc
-Chain ID: 129001
+### 2. Update Configuration
+
+Update `hardhat.config.ts` with the local RPC URL:
+
+```typescript
+networks: {
+  local: {
+    url: "http://127.0.0.1:9654/ext/bc/<blockchain-id>/rpc",
+    chainId: 129001,
+    accounts: [process.env.PRIVATE_KEY]
+  }
+}
 ```
 
-### 2. Deploy Smart Contracts
+### 3. Deploy Contracts
 
 ```bash
-# Set local network in .env
-echo "PRIVATE_KEY=0x56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027" >> .env
+# Compile
+make compile
 
-# Deploy all contracts
+# Test
+make test
+
+# Deploy
 npm run deploy:local
+
+# Addresses saved to deployments/local-<timestamp>.json
 ```
 
-### 3. Verify Deployment
+### 4. Verify Deployment
 
 ```bash
-# Check fee configuration
+# Check precompiles
 npm run manage:fees -- show
-
-# Check reward configuration
 npm run manage:rewards -- status
 
-# Test WFSH wrapper
+# Test WFSH
 npx hardhat console --network local
 > const WFSH = await ethers.getContractFactory("WrappedFSH")
 > const wfsh = await WFSH.attach("0x...")
 > await wfsh.name()
-'Wrapped FSH'
 ```
-
-### 4. Run Tests
-
-```bash
-# Run all tests
-npm run test
-
-# Run specific test suite
-forge test --match-contract WrappedFSHTest -vvv
-```
-
----
 
 ## Testnet Deployment (Fuji)
 
-### 1. Prepare Genesis Configuration
+### 1. Prepare Genesis
+
+Review and update `genesis/testnet/genesis.json`:
+- Replace placeholder admin addresses with testnet multisig
+- Verify precompile configurations
+- Check initial allocations
+
+### 2. Create Subnet
 
 ```bash
-# Review testnet genesis
-cat genesis/testnet/genesis.json
-
-# Update admin addresses with your testnet multisig
-# NEVER use placeholder addresses on testnet/mainnet!
-```
-
-### 2. Create Subnet on Fuji
-
-```bash
-# Create subnet
+# Create subnet on Fuji
 avalanche subnet create fischchain-chain \
   --genesis ./genesis/testnet/genesis.json \
   --fuji
 
-# This will output Subnet ID - save it!
+# Save Subnet ID
 ```
 
 ### 3. Add Validators
 
 ```bash
-# Add validators to subnet (requires P-Chain funds)
+# Add validators (requires P-Chain funds)
 avalanche subnet addValidator fischchain-chain \
   --nodeID <validator-node-id> \
   --stake-amount 2000 \
   --staking-period 2weeks \
   --fuji
+
+# Repeat for all validators
 ```
 
-### 4. Deploy Subnet to Fuji
+### 4. Deploy Subnet
 
 ```bash
 avalanche subnet deploy fischchain-chain --fuji
+
+# Note RPC URL and Blockchain ID
 ```
 
-### 5. Deploy Smart Contracts
+### 5. Deploy Contracts
 
+Update `.env`:
+```
+FUJI_RPC_URL=https://api.avax-test.network/ext/bc/<blockchain-id>/rpc
+PRIVATE_KEY=<your-testnet-key>
+```
+
+Deploy:
 ```bash
-# Set testnet RPC in .env
-FUJI_RPC_URL=https://api.avax-test.network/ext/bc/YOUR_BLOCKCHAIN_ID/rpc
-
-# Deploy contracts
 npm run deploy:testnet
 
-# Save deployment addresses
-# They will be in deployments/fuji-<timestamp>.json
+# Verify
+npm run manage:fees -- show --network testnet
+npm run manage:rewards -- status --network testnet
 ```
 
-### 6. Verify Contracts
-
-```bash
-# Verify on block explorer (if available)
-npm run verify:testnet
-
-# Or manually verify key addresses
-npm run manage:fees -- show --network fuji
-npm run manage:rewards -- status --network fuji
-```
-
-### 7. Test Critical Functions
+### 6. Test Critical Functions
 
 ```bash
 # Test precompile access
-npm run test:precompiles -- --network fuji
+npx hardhat test --network testnet
 
-# Test contract interactions
-npx hardhat test --network fuji
+# Test fee updates (via multisig)
+npm run manage:fees -- update --minBaseFee 20 --network testnet
 
-# Test fee updates (with multisig)
-npm run manage:fees -- update --minBaseFee 20 --network fuji
+# Test WFSH deposit/withdraw
+npx hardhat console --network testnet
 ```
-
----
 
 ## Mainnet Deployment
 
-### ⚠️ Pre-Deployment Checklist
+### Pre-Deployment Checklist
 
 - [ ] All contracts audited by reputable firm
 - [ ] Testnet running successfully for 2+ weeks
 - [ ] Multisig deployed and tested
 - [ ] All signers have hardware wallets
-- [ ] Vesting contracts deployed and verified
+- [ ] Vesting contracts deployed
 - [ ] Emergency procedures documented
 - [ ] Monitoring infrastructure ready
 - [ ] Team trained on operations
 
-### 1. Prepare Production Genesis
+### 1. Deploy Governance First
+
+Deploy governance infrastructure before subnet:
 
 ```bash
-cd genesis/mainnet
+# Deploy Gnosis Safe (use UI: https://gnosis-safe.io)
+# Record multisig address: 0x...
 
-# Review genesis.json carefully
-cat genesis.json
+# Deploy Timelock
+npx hardhat run scripts/deployment/deploy-timelock.ts --network mainnet
 
-# Verify token distribution
-# Treasury: 400M FSH
-# Investors: 250M FSH
-# Team: 200M FSH
-# Ecosystem: 150M FSH
-# Total: 1B FSH
+# Deploy Vesting
+npx hardhat run scripts/deployment/deploy-vesting.ts --network mainnet
 ```
 
-**CRITICAL**: Update placeholder addresses:
+### 2. Prepare Genesis
+
+Update `genesis/mainnet/genesis.json`:
+- Replace ALL placeholder addresses
+- Use deployed multisig as admin
+- Verify token allocations (total: 1B FSH)
+- Double-check all parameters
+
 ```json
 {
   "alloc": {
-    "0xYOUR_MULTISIG_ADDRESS": {...},
-    "0xYOUR_TREASURY_ADDRESS": {...},
-    "0xVESTING_CONTRACT_1": {...},
-    "0xVESTING_CONTRACT_2": {...},
-    "0xECOSYSTEM_ADDRESS": {...}
+    "0xMultisigAddress": { "balance": "0x0" },
+    "0xTreasuryAddress": { "balance": "400000000000000000000000000" },
+    "0xVestingContract1": { "balance": "..." },
+    "0xVestingContract2": { "balance": "..." }
+  },
+  "config": {
+    "feeManagerConfig": {
+      "adminAddresses": ["0xMultisigAddress"]
+    }
   }
 }
 ```
 
-### 2. Deploy Governance Infrastructure First
-
+Verify:
 ```bash
-# Deploy multisig (use Gnosis Safe UI)
-# https://gnosis-safe.io/app/
-
-# Deploy timelock
-npx hardhat run scripts/deployment/deploy-timelock.ts --network mainnet
-
-# Deploy vesting contracts
-npx hardhat run scripts/deployment/deploy-vesting.ts --network mainnet
-
-# Save all addresses - you'll need them for genesis
-```
-
-### 3. Update Genesis with Real Addresses
-
-```bash
-# Edit genesis/mainnet/genesis.json
-# Replace ALL placeholder addresses with real deployed addresses
-
-# Verify calculations
 node scripts/verify-genesis.js
 ```
 
-### 4. Create Mainnet Subnet
+### 3. Create Mainnet Subnet
 
 ```bash
-# Create subnet with production genesis
+# Create subnet
 avalanche subnet create fischchain-chain \
   --genesis ./genesis/mainnet/genesis.json \
   --mainnet
 
-# Save Subnet ID and Blockchain ID securely
+# SAVE SUBNET ID AND BLOCKCHAIN ID SECURELY
 ```
 
-### 5. Add Initial Validators
+### 4. Add Validators
 
 ```bash
 # Add trusted validators (5-10 initially)
@@ -284,168 +233,116 @@ for validator in $VALIDATOR_LIST; do
 done
 ```
 
-### 6. Deploy to Mainnet
+### 5. Deploy Subnet
 
 ```bash
 # Final confirmation
-echo "About to deploy Fischchain to MAINNET"
-echo "This is IRREVERSIBLE. Continue? (yes/no)"
-read confirmation
+echo "Deploying to MAINNET. This is IRREVERSIBLE."
+read -p "Continue? (yes/no): " confirmation
 
 if [ "$confirmation" = "yes" ]; then
   avalanche subnet deploy fischchain-chain --mainnet
 fi
 ```
 
-### 7. Deploy Smart Contracts
+### 6. Deploy Contracts
 
 ```bash
-# Use multisig for deployment (via Gnosis Safe)
-# Or use Defender if preferred
-
+# Via multisig (use Gnosis Safe UI)
 npm run deploy:mainnet
 
-# Verify all deployments
+# Verify
 npm run verify:mainnet
+
+# Transfer ownership to multisig
+# Revoke deployer permissions
 ```
 
-### 8. Configure Precompiles
+### 7. Configure Precompiles
+
+All changes via multisig + timelock:
 
 ```bash
-# All precompile changes should go through multisig + timelock
-
-# Verify fee configuration
+# Verify fee config
 npm run manage:fees -- show --network mainnet
 
-# Verify reward configuration (should be BURN mode)
+# Verify reward config (should be BURN mode)
 npm run manage:rewards -- status --network mainnet
-```
 
----
+# Any changes require multisig approval
+```
 
 ## Post-Deployment
 
-### Immediate Verification (First Hour)
+### First Hour
 
-1. **Block Production**
-   ```bash
-   # Verify blocks are being produced
-   cast block-number --rpc-url $MAINNET_RPC
-   # Run every minute, should increase
-   ```
+```bash
+# Verify block production
+cast block-number --rpc-url $MAINNET_RPC
 
-2. **Validator Participation**
-   ```bash
-   # Check validator uptime
-   avalanche subnet describe fischchain-chain --mainnet
-   ```
+# Check validator participation
+avalanche subnet describe fischchain-chain --mainnet
 
-3. **Transaction Processing**
-   ```bash
-   # Send test transaction
-   cast send 0xRecipient \
-     --value 0.1ether \
-     --rpc-url $MAINNET_RPC \
-     --private-key $TEST_KEY
-   ```
+# Send test transaction
+cast send 0xRecipient \
+  --value 0.1ether \
+  --rpc-url $MAINNET_RPC \
+  --private-key $TEST_KEY
 
-4. **Contract Functionality**
-   ```bash
-   # Test WFSH deposit/withdraw
-   # Test precompile access
-   # Verify multisig control
-   ```
+# Test WFSH
+npx hardhat console --network mainnet
+```
 
 ### First Day
 
-1. **Monitor Block Times**
-   - Should be consistent ~2 seconds
-   - Alert if deviation >10%
+- Monitor block times (~2 seconds)
+- Check validator performance (>95% uptime)
+- Verify fees are burned (if configured)
+- Check all genesis allocations match
 
-2. **Check Validator Performance**
-   - All validators online
-   - No missed blocks
-   - Network participation >95%
-
-3. **Test Fee Mechanism**
-   - Base fee adjusting correctly
-   - Fees being burned (if configured)
-
-4. **Verify Allocations**
-   ```bash
-   # Check all genesis allocations
-   cast balance 0xTreasuryAddress --rpc-url $MAINNET_RPC
-   cast balance 0xVestingContract1 --rpc-url $MAINNET_RPC
-   # Should match genesis.json exactly
-   ```
+```bash
+# Verify allocations
+cast balance 0xTreasuryAddress --rpc-url $MAINNET_RPC
+cast balance 0xVestingContract1 --rpc-url $MAINNET_RPC
+```
 
 ### First Week
 
-1. **Performance Monitoring**
-   - Average block time
-   - Transaction throughput
-   - Gas usage patterns
-
-2. **Security Monitoring**
-   - No unusual transaction patterns
-   - Multisig activity logged
-   - No unauthorized precompile access
-
-3. **Validator Monitoring**
-   - Uptime >99%
-   - No validator issues
-   - Stake distribution
+- Performance monitoring (block time, TPS)
+- Security monitoring (unusual patterns)
+- Validator monitoring (uptime >99%)
 
 ### Ongoing
 
-1. **Daily Checks**
-   - Block production normal
-   - Validator health
-   - RPC node availability
-
-2. **Weekly Reviews**
-   - Gas price trends
-   - Transaction volume
-   - User feedback
-
-3. **Monthly Audits**
-   - Security review
-   - Performance analysis
-   - Governance activities
-
----
+- Daily: Block production, validator health, RPC availability
+- Weekly: Gas trends, transaction volume, user feedback
+- Monthly: Security review, performance analysis, governance activities
 
 ## Troubleshooting
 
-### Subnet Not Starting
+### Subnet Won't Start
 
 ```bash
 # Check logs
 avalanche subnet logs fischchain-chain
 
-# Verify genesis configuration
+# Verify genesis
 avalanche subnet describe fischchain-chain
 
-# Common issues:
-# - Invalid genesis JSON
-# - Conflicting chain ID
-# - Insufficient validator stake
+# Common issues: invalid JSON, conflicting chain ID
 ```
 
-### Contract Deployment Fails
+### Deployment Fails
 
 ```bash
+# Check balance
+cast balance $DEPLOYER --rpc-url $RPC_URL
+
 # Check gas price
 cast gas-price --rpc-url $RPC_URL
 
-# Verify balance
-cast balance $DEPLOYER_ADDRESS --rpc-url $RPC_URL
-
 # Check nonce
-cast nonce $DEPLOYER_ADDRESS --rpc-url $RPC_URL
-
-# Try with higher gas limit
-npx hardhat run scripts/deploy.ts --network mainnet --gas-limit 8000000
+cast nonce $DEPLOYER --rpc-url $RPC_URL
 ```
 
 ### Precompile Access Denied
@@ -454,7 +351,7 @@ npx hardhat run scripts/deploy.ts --network mainnet --gas-limit 8000000
 # Verify admin address
 npm run manage:fees -- show
 
-# Check if address is admin in genesis
+# Check genesis config
 grep -A5 "adminAddresses" genesis/mainnet/genesis.json
 
 # Solution: Use correct admin address (multisig)
@@ -466,17 +363,10 @@ grep -A5 "adminAddresses" genesis/mainnet/genesis.json
 # Check validator status
 avalanche subnet describe fischchain-chain
 
-# Verify validator is in active set
+# Verify stake is sufficient
 # Check validator node logs
-# Ensure stake is sufficient
-
-# If needed, add more validators
-avalanche subnet addValidator fischchain-chain \
-  --nodeID <new-validator> \
-  --stake-amount 10000
+# Add more validators if needed
 ```
-
----
 
 ## Emergency Procedures
 
@@ -489,7 +379,7 @@ avalanche subnet addValidator fischchain-chain \
 
 ### Security Incident
 
-1. **DO NOT** panic deploy fixes
+1. DO NOT panic deploy fixes
 2. Assess severity and scope
 3. Contact security team
 4. Pause contracts if possible
@@ -502,12 +392,8 @@ avalanche subnet addValidator fischchain-chain \
 3. Document all actions
 4. Communicate with community
 
----
-
 ## Related Documentation
 
 - [Architecture Overview](../architecture/README.md)
-- [Precompile Guide](../architecture/precompiles.md)
+- [Precompile Reference](../architecture/precompiles.md)
 - [Security Guide](../security/README.md)
-- [Governance Procedures](./governance.md)
-

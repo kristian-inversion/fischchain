@@ -1,196 +1,200 @@
-# Fischchain (FSH)
+# Fischchain
 
-> A production-ready Avalanche Subnet-EVM L1 blockchain for seamless business integration and on-chain value accrual.
+Avalanche L1 (Subnet) blockchain for on-chain business value accrual.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Avalanche](https://img.shields.io/badge/Avalanche-Subnet--EVM-E84142)](https://www.avax.network/)
-[![Solidity](https://img.shields.io/badge/Solidity-%5E0.8.19-363636)](https://soliditylang.org/)
+[![Solidity](https://img.shields.io/badge/Solidity-%5E0.8.20-363636)](https://soliditylang.org/)
 
-## 🎯 Mission
+## Overview
 
-Enable on-chain value accrual for real-world businesses without requiring end users to consciously interact with blockchain systems. Fischchain acquires businesses, integrates their financial rails, and routes activity through a programmable L1 to generate transparent, verifiable value.
+Fischchain is an Avalanche Subnet-EVM L1 with runtime-configurable parameters for business integration. It enables on-chain value accrual without requiring end-user blockchain interaction.
 
-## 🏗️ Architecture
+**Key Specifications:**
+- Total Supply: 1,000,000,000 FSH (fixed)
+- Block Time: 2 seconds
+- Gas Limit: 20M per block
+- Consensus: Snowman (Avalanche)
+- Fee Model: Deflationary burn at launch, programmable via Reward Manager
+- Chain ID: 129000 (mainnet), 129001 (local)
 
-**Fischchain** is an Avalanche Subnet-EVM blockchain with:
-- **Total Supply**: 1,000,000,000 FSH
-- **Block Time**: 2 seconds
-- **Gas Limit**: 20M per block (~10M gas/sec throughput)
-- **Fee Model**: Deflationary burn at launch, programmable routing via RewardManager
-- **Validator Model**: Permissioned at launch, path to permissionless via P-Chain elastic configuration
+**Features:**
+- Runtime-upgradeable parameters (no hard forks)
+- Programmable fee routing (burn, treasury, validators)
+- DeFi-compatible infrastructure
+- Multisig governance with timelock
+- Permissioned validators at launch
 
-### Key Features
-- ✅ Invisible user onboarding (no wallet setup required)
-- ✅ Programmable fee economics (burn, route, split)
-- ✅ DeFi-ready infrastructure
-- ✅ Runtime-upgradeable parameters (no hard forks)
-- ✅ Professional governance with multisig control
-
-## 📦 Repository Structure
+## Repository Structure
 
 ```
 fischchain/
-├── contracts/          # Smart contracts
-│   ├── core/          # Core protocol contracts
-│   ├── governance/    # Multisig, timelock, DAO contracts
-│   ├── treasury/      # Vesting, fee splitters, treasury management
-│   ├── interfaces/    # Precompile interfaces
-│   └── precompiles/   # Precompile interaction contracts
-├── scripts/           # Deployment and management scripts
-│   ├── deployment/    # Contract deployment
-│   ├── management/    # Precompile management
-│   └── governance/    # Governance operations
-├── test/              # Comprehensive test suites
-│   ├── foundry/       # Foundry tests
-│   └── hardhat/       # Hardhat tests
-├── genesis/           # Genesis configurations
-│   ├── mainnet/       # Production genesis
-│   ├── testnet/       # Fuji testnet genesis
-│   └── devnet/        # Local development genesis
-├── docs/              # Documentation
-│   ├── architecture/  # Technical architecture docs
-│   ├── operations/    # Operational guides
-│   └── security/      # Security considerations
-└── config/            # Tool configurations
+├── contracts/         # Solidity contracts
+│   ├── core/         # WrappedFSH
+│   ├── governance/   # TimelockController
+│   ├── treasury/     # Treasury, TokenVesting, FeeSplitter
+│   ├── interfaces/   # Precompile interfaces
+│   └── precompiles/  # Helper contracts
+├── scripts/          # Deployment and management
+│   ├── deployment/   # deploy-all.ts
+│   ├── management/   # Precompile management
+│   └── governance/   # Governance operations
+├── test/             # Test suites
+│   ├── foundry/      # Foundry tests
+│   └── hardhat/      # Hardhat tests
+├── genesis/          # Network configurations
+│   ├── mainnet/
+│   ├── testnet/
+│   └── devnet/
+├── docs/             # Technical documentation
+└── frontend/         # NextJS web interface
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
 - Node.js 18+
-- [Foundry](https://book.getfoundry.sh/getting-started/installation)
-- [Avalanche-CLI](https://github.com/ava-labs/avalanche-cli)
-- Docker (optional, for local network)
+- Foundry
+- Avalanche CLI 1.4.0+
 
 ### Installation
 
 ```bash
-# Clone the repository
 git clone https://github.com/fischchain/fischchain.git
 cd fischchain
-
-# Install dependencies
 npm install
-
-# Compile contracts
-npm run compile
-
-# Run tests
-npm run test
 ```
 
-### Local Development Network
+### Local Development
 
 ```bash
-# Start local Avalanche network with Fischchain
+# Deploy subnet
 avalanche subnet deploy fischchain-chain --local
 
-# Deploy core contracts
+# Compile and test
+npm run compile
+npm test
+
+# Deploy contracts
 npm run deploy:local
 
-# Interact with precompiles
-npm run manage:fees -- --network local
+# Manage precompiles
+npm run manage:fees -- show
+npm run manage:rewards -- status
 ```
 
-## 📊 Token Distribution
+See [Quick Start Guide](./docs/QUICK_START.md) for detailed instructions.
 
-| Allocation | Percentage | Amount | Vesting |
-|------------|------------|---------|---------|
-| Treasury | 40% | 400M FSH | Controlled by multisig |
-| Strategic Investors | 25% | 250M FSH | 12-month cliff, 24-month linear |
-| Team | 20% | 200M FSH | 12-month cliff, 36-month linear |
-| Ecosystem | 15% | 150M FSH | Community grants and incentives |
+## Token Distribution
 
-## 🔐 Security
+| Allocation | Amount | Vesting |
+|------------|--------|---------|
+| Treasury | 400M FSH (40%) | Multisig controlled |
+| Strategic Investors | 250M FSH (25%) | 12mo cliff, 24mo linear |
+| Team | 200M FSH (20%) | 12mo cliff, 36mo linear |
+| Ecosystem | 150M FSH (15%) | Grant-based |
 
-- **Audits**: [Pending - Schedule with top firms]
-- **Multisig**: Gnosis Safe with 3/5 threshold
-- **Governance**: Timelock for parameter changes
-- **Emergency Controls**: Admin precompile access for critical updates
+## Core Contracts
 
-## 🛠️ Development
+**WrappedFSH** - ERC20 wrapper for native FSH token, enables DeFi integrations
 
-### Smart Contract Development
+**Treasury** - Main treasury contract with access control
+
+**TokenVesting** - Linear vesting with cliff for team/investor allocations
+
+**FeeSplitter** - Proportional fee distribution among multiple payees
+
+**TimelockController** - Governance timelock for critical parameter changes
+
+## Precompiles
+
+Runtime-configurable blockchain features:
+
+- **Fee Manager** (`0x0200...0003`) - Gas price and limit configuration
+- **Reward Manager** (`0x0200...0004`) - Fee routing (burn/treasury/validators)
+- **Native Minter** (`0x0200...0001`) - Emergency token minting
+- **Warp Messenger** (`0x0200...0005`) - Cross-subnet messaging
+
+See [Precompile Reference](./docs/architecture/precompiles.md) for details.
+
+## Development
+
+### Compile and Test
 
 ```bash
-# Compile contracts (Foundry)
+# Foundry
 forge build
-
-# Run tests
 forge test -vvv
 
-# Deploy to testnet
+# Hardhat
+npx hardhat compile
+npx hardhat test
+
+# Coverage
+make coverage
+```
+
+### Deploy
+
+```bash
+# Local
+npm run deploy:local
+
+# Testnet
 npm run deploy:testnet
 
-# Verify contracts
-npm run verify:testnet
+# Mainnet
+npm run deploy:mainnet
 ```
 
 ### Precompile Management
 
 ```bash
-# Set fee configuration
-npm run manage:fees -- --set --minBaseFee 25000000000
+# Fee configuration
+npm run manage:fees -- show
+npm run manage:fees -- update --minBaseFee 30
 
-# Configure reward distribution
-npm run manage:rewards -- --address 0x... --enable
+# Reward routing
+npm run manage:rewards -- status
+npm run manage:rewards -- set-address 0xTreasuryAddress
 
-# Manage allowlists
-npm run manage:allowlist -- --type deployer --add 0x...
+# Native minting
+npm run manage:minter -- check 0xAddress
+npm run manage:minter -- mint 0xRecipient 1000
 ```
 
-## 📚 Documentation
+## Documentation
 
-- [Architecture Overview](./docs/architecture/README.md)
-- [Genesis Configuration](./docs/architecture/genesis.md)
-- [Precompile Guide](./docs/architecture/precompiles.md)
-- [Deployment Guide](./docs/operations/deployment.md)
-- [Governance Procedures](./docs/operations/governance.md)
-- [Security Best Practices](./docs/security/README.md)
+- [Architecture Overview](./docs/architecture/README.md) - System design and components
+- [Precompile Reference](./docs/architecture/precompiles.md) - Detailed precompile documentation
+- [Deployment Guide](./docs/operations/deployment.md) - Local, testnet, and mainnet deployment
+- [Security Guide](./docs/security/README.md) - Security model and practices
 
-## 🗺️ Roadmap
+## Security
 
-### Phase 1: Launch (Current)
-- ✅ Genesis configuration
-- ✅ Core contract suite
-- ✅ Local testnet validation
-- 🔄 Fuji testnet deployment
-- 🔄 Security audits
-- 🔄 Mainnet launch preparation
+- Multisig governance (Gnosis Safe 3/5)
+- Timelock for parameter changes (2 days minimum)
+- OpenZeppelin contract base implementations
+- Comprehensive test coverage (>90%)
+- External audits before mainnet launch
 
-### Phase 2: Growth
-- 🔜 External validator onboarding
-- 🔜 DeFi protocol integrations
-- 🔜 Bridge to C-Chain
-- 🔜 Expanded multisig governance
+Security issues: security@fischchain.xyz
 
-### Phase 3: Decentralization
-- 🔜 Permissionless validators (P-Chain elastic)
-- 🔜 DAO governance implementation
-- 🔜 Community treasury control
-- 🔜 Protocol fee optimization
+## Governance
 
-## 🤝 Contributing
+**Phase 1 (Current):** Core team multisig with timelock
 
-We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
+**Phase 2:** Expanded multisig with strategic partners
 
-## 📄 License
+**Phase 3:** DAO governance with token voting
 
-MIT License - see [LICENSE](./LICENSE) for details.
+## License
 
-## 🔗 Links
+MIT License - see [LICENSE](./LICENSE)
 
-- [Website](https://fischchain.xyz) *(placeholder)*
-- [Documentation](https://docs.fischchain.xyz) *(placeholder)*
-- [Discord](https://discord.gg/fischchain) *(placeholder)*
-- [Twitter](https://twitter.com/fischchain) *(placeholder)*
+## Contact
 
-## 📞 Contact
-
-For security issues, please email: security@fischchain.xyz *(placeholder)*
-
----
-
-Built with ❤️ by the Fischchain team
-
+- Technical: dev@fischchain.xyz
+- Security: security@fischchain.xyz
+- Documentation: [docs/](./docs/)

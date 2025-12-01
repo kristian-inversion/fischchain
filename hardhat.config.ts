@@ -40,7 +40,7 @@ const config: HardhatUserConfig = {
       chainId: 129001,  // Default Hardhat chain ID
     },
     local: {
-      url: "http://127.0.0.1:9650/ext/bc/fischchain/rpc",
+      url: "http://127.0.0.1:9654/ext/bc/2Um6nTASwKaGDL87vjUCpxKb833Gzh15k2CKbnvWefHuDiQCaX/rpc",
       chainId: 129001,
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
       gasPrice: 25000000000,

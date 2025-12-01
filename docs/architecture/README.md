@@ -1,134 +1,80 @@
-# Fischchain - Architecture Overview
+# Architecture
 
-Comprehensive technical architecture documentation for the Fischchain L1.
+Technical architecture of Fischchain L1.
 
-## Table of Contents
+## System Overview
 
-1. [System Architecture](#system-architecture)
-2. [Network Layers](#network-layers)
-3. [Smart Contract Architecture](#smart-contract-architecture)
-4. [Precompiles](#precompiles)
-5. [Governance Model](#governance-model)
-6. [Token Economics](#token-economics)
-
----
-
-## System Architecture
-
-### High-Level Design
+Fischchain is an Avalanche L1 (Subnet) running Subnet-EVM with custom precompiles for runtime configuration.
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      Fischchain L1                      │
-├─────────────────────────────────────────────────────────────┤
-│  EVM Layer (Subnet-EVM)                                     │
-│  ├─ Smart Contracts (Treasury, Vesting, DeFi)              │
-│  ├─ Precompiles (Fee, Reward, Minter, Warp)                │
-│  └─ Gas Mechanism (EIP-1559 style)                          │
-├─────────────────────────────────────────────────────────────┤
-│  P-Chain Layer (Platform Chain)                             │
-│  ├─ Validator Set Management                                │
-│  ├─ Subnet Ownership                                        │
-│  └─ Staking & Rewards                                        │
-├─────────────────────────────────────────────────────────────┤
-│  Infrastructure                                             │
-│  ├─ RPC Nodes                                               │
-│  ├─ Block Explorer                                          │
-│  ├─ Indexers                                                │
-│  └─ Monitoring & Alerting                                   │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  EVM Layer (Subnet-EVM)                 │
+│  - Smart Contracts                      │
+│  - Precompiles (Fee, Reward, Minter)   │
+│  - EIP-1559 Gas Mechanism               │
+├─────────────────────────────────────────┤
+│  P-Chain Layer                          │
+│  - Validator Management                 │
+│  - Staking (2k-10k FSH)                 │
+│  - Snowman Consensus                    │
+└─────────────────────────────────────────┘
 ```
 
-### Key Components
+## Network Configuration
 
-1. **Subnet-EVM Layer**: Ethereum-compatible execution environment
-2. **P-Chain Layer**: Avalanche consensus and validator management
-3. **Precompiles**: Native blockchain features accessible via smart contracts
-4. **Infrastructure**: Supporting services for usability and observability
+| Parameter | Value |
+|-----------|-------|
+| Chain ID | 129000 (mainnet), 129001 (devnet) |
+| Block Time | 2 seconds |
+| Gas Limit | 20M per block |
+| Consensus | Snowman (linear) |
+| Finality | ~1 second (Avalanche consensus) |
+| Throughput | 200-500 TPS (practical) |
 
----
-
-## Network Layers
-
-### Layer 1: Subnet-EVM (Execution Layer)
-
-**Responsibilities:**
-- Execute smart contracts
-- Process transactions
-- Manage gas and fees
-- Provide EVM compatibility
-
-**Configuration:**
-- Block time: 2 seconds
-- Gas limit: 20M per block
-- Consensus: Snowman (linear chain)
-- VM: Subnet-EVM (Ethereum-compatible)
-
-### Layer 2: P-Chain (Consensus Layer)
-
-**Responsibilities:**
-- Validator set management
-- Staking and rewards
-- Subnet ownership
-- Network security
-
-**Configuration:**
-- Minimum stake: 2,000 FSH
-- Staking period: 2-4 weeks
-- Validator rewards: 6-8% APY
-
----
-
-## Smart Contract Architecture
+## Smart Contracts
 
 ### Core Contracts
 
-```
-contracts/
-├── core/
-│   └── WrappedFSH.sol           # ERC20 wrapper for native token
-├── governance/
-│   └── TimelockController.sol   # Governance timelock
-├── treasury/
-│   ├── Treasury.sol             # Main treasury contract
-│   ├── TokenVesting.sol         # Vesting for team/investors
-│   └── FeeSplitter.sol          # Fee distribution
-├── interfaces/
-│   ├── IFeeManager.sol          # Fee management interface
-│   ├── IRewardManager.sol       # Reward routing interface
-│   ├── INativeMinter.sol        # Token minting interface
-│   ├── IAllowList.sol           # Permissioning interface
-│   └── IWarpMessenger.sol       # Cross-subnet messaging
-└── precompiles/
-    ├── PrecompileAddresses.sol  # Address registry
-    ├── FeeManagerHelper.sol     # Fee management wrapper
-    └── RewardManagerHelper.sol  # Reward management wrapper
-```
+**WrappedFSH** (`contracts/core/WrappedFSH.sol`)
+- ERC20 wrapper for native FSH token
+- Required for DeFi integrations (Uniswap, Aave, etc.)
+- 1:1 backing with native token
 
-### Contract Interactions
+**TimelockController** (`contracts/governance/TimelockController.sol`)
+- OpenZeppelin-based timelock for governance
+- Enforces delay on critical parameter changes
+- Configurable proposer/executor roles
 
-```
-┌──────────────┐
-│   Multisig   │
-└──────┬───────┘
-       │
-       v
-┌──────────────────┐       ┌─────────────────┐
-│    Timelock      │──────>│   Precompiles   │
-│   Controller     │       │  Fee, Reward    │
-└──────┬───────────┘       └─────────────────┘
-       │
-       v
-┌──────────────────┐       ┌─────────────────┐
-│    Treasury      │<──────│  Fee Splitter   │
-└──────────────────┘       └─────────────────┘
-```
+### Treasury Contracts
 
----
+**Treasury** (`contracts/treasury/Treasury.sol`)
+- Simple treasury with owner control
+- Receives fees when Reward Manager configured
+- Access-controlled withdrawals
+
+**TokenVesting** (`contracts/treasury/TokenVesting.sol`)
+- Linear vesting with cliff
+- Revocable by owner
+- Used for team and investor allocations
+
+**FeeSplitter** (`contracts/treasury/FeeSplitter.sol`)
+- Proportional fee distribution among multiple payees
+- Immutable shares after deployment
+- Pull-based payment model
+
+### Precompile Helpers
+
+**FeeManagerHelper** (`contracts/precompiles/FeeManagerHelper.sol`)
+- Wrapper for Fee Manager precompile interaction
+- Simplifies common fee configuration operations
+
+**RewardManagerHelper** (`contracts/precompiles/RewardManagerHelper.sol`)
+- Wrapper for Reward Manager precompile
+- Abstracts reward routing logic
 
 ## Precompiles
 
-### Available Precompiles
+Native blockchain features accessible via Solidity interfaces. See [Precompile Reference](./precompiles.md) for details.
 
 | Precompile | Address | Purpose |
 |------------|---------|---------|
@@ -141,199 +87,114 @@ contracts/
 
 ### Precompile Access Control
 
-**Admin Addresses:**
-- Full control over precompile configuration
-- Can add/remove Enabled and Manager roles
-- Set via genesis configuration
-- Should be multisig address
+Three roles for each precompile:
+- **Admin**: Full control, can manage all roles
+- **Manager**: Can manage Enabled role only
+- **Enabled**: Can use precompile features
 
-**Manager Addresses:**
-- Can add/remove Enabled addresses
-- Limited administrative control
-- Useful for delegation
-
-**Enabled Addresses:**
-- Can use precompile features
-- Cannot modify roles
-- Example: Can mint native tokens (if Native Minter)
-
----
-
-## Governance Model
-
-### Phase 1: Controlled Launch (Current)
-
-```
-┌─────────────────────┐
-│  Gnosis Safe 3/5    │
-│     Multisig        │
-└──────────┬──────────┘
-           │
-    ┌──────┴──────┐
-    │             │
-    v             v
-┌─────────┐  ┌─────────────┐
-│  Fee    │  │   Reward    │
-│ Manager │  │   Manager   │
-└─────────┘  └─────────────┘
-```
-
-**Control:**
-- Core team multisig (3/5 threshold)
-- 2-day timelock for critical changes
-- Permissioned validator set
-
-### Phase 2: Expanded Governance
-
-```
-┌──────────────────────────────┐
-│  Expanded Multisig (5/9)     │
-│  Core + Strategic Partners   │
-└──────────────┬───────────────┘
-               │
-        ┌──────┴──────┐
-        │             │
-        v             v
-┌──────────────┐  ┌──────────────┐
-│  Precompiles │  │  Treasury    │
-└──────────────┘  └──────────────┘
-```
-
-**Evolution:**
-- Add strategic partners to multisig
-- Increase timelock duration
-- Begin validator decentralization
-- Introduce treasury governance
-
-### Phase 3: Full Decentralization
-
-```
-┌─────────────────┐
-│   DAO Contract  │
-│ (Token Voting)  │
-└────────┬────────┘
-         │
-    ┌────┴────┐
-    │         │
-    v         v
-┌────────┐ ┌──────────────┐
-│ Params │ │  Validators  │
-│ Updates│ │ (Permissionless)│
-└────────┘ └──────────────┘
-```
-
----
+Configured in genesis file and managed via multisig.
 
 ## Token Economics
 
-### Total Supply
+### Supply
 
-**1,000,000,000 FSH** (Fixed supply at genesis)
+Total supply: 1,000,000,000 FSH (fixed at genesis)
 
-### Distribution
+| Allocation | Amount | Vesting |
+|------------|--------|---------|
+| Treasury | 400M FSH (40%) | Multisig controlled |
+| Strategic Investors | 250M FSH (25%) | 12mo cliff, 24mo linear |
+| Team | 200M FSH (20%) | 12mo cliff, 36mo linear |
+| Ecosystem | 150M FSH (15%) | Grant-based |
 
-| Allocation | Amount | Percentage | Vesting |
-|------------|--------|------------|---------|
-| Treasury | 400M FSH | 40% | Multisig controlled |
-| Strategic Investors | 250M FSH | 25% | 12mo cliff, 24mo linear |
-| Team | 200M FSH | 20% | 12mo cliff, 36mo linear |
-| Ecosystem | 150M FSH | 15% | Grant-based distribution |
+### Fee Mechanism
 
-### Fee Model
+EIP-1559 style with configurable parameters:
+- Base fee adjusts based on block utilization
+- Minimum base fee: 25 gwei (launch config)
+- Gas limit: 20M per block
 
-**Launch Configuration:**
-- All fees burned (deflationary)
-- Base fee: 25 gwei minimum
-- EIP-1559 style fee mechanism
-- No validator fee collection
+Fee routing controlled by Reward Manager:
+1. **Burn Mode** (launch): All fees burned
+2. **Treasury Mode**: All fees to treasury address
+3. **Validator Mode**: Validators collect via `feeRecipient`
 
-**Future Options:**
-1. Route fees to treasury
-2. Enable validator fee collection
-3. Split fees (burn + treasury + validators)
+### Staking
 
-### Staking Economics
+Validator requirements:
+- Minimum stake: 2,000 FSH
+- Maximum stake: No limit
+- Lockup period: 2-4 weeks
+- Expected APY: 6-8%
 
-- **Minimum stake**: 2,000 FSH
-- **Lockup period**: 2-4 weeks
-- **Validator APY**: 6-8%
-- **Rewards source**: Emissions (not fees initially)
+## Governance
 
----
+### Phase 1: Controlled Launch (Current)
 
-## Performance Characteristics
+- Gnosis Safe multisig (3/5 threshold)
+- 2-day timelock for critical changes
+- Permissioned validator set
+- Core team control
 
-### Throughput
+### Phase 2: Expanded Governance
 
-- **Block time**: 2 seconds
-- **Gas limit**: 20M per block
-- **Theoretical TPS**: ~1,000 simple transfers
-- **Practical TPS**: 200-500 (complex transactions)
+- Increased multisig (5/9)
+- Strategic partner participation
+- Begin validator decentralization
+- Longer timelock periods
 
-### Finality
+### Phase 3: Full Decentralization
 
-- **Probabilistic finality**: 1 block (~2 seconds)
-- **Economic finality**: ~1 second (Avalanche consensus)
-- **Reorg resistance**: Very high (Snowman consensus)
-
----
-
-## Security Model
-
-### Consensus Security
-
-- Based on Avalanche consensus (Snowman)
-- Validator staking provides economic security
-- 51% attack requires controlling validator stake
-
-### Smart Contract Security
-
-- All contracts use OpenZeppelin base implementations
-- Comprehensive test coverage (>90%)
-- External audits before mainnet launch
-- Timelock for critical parameter changes
-
-### Operational Security
-
-- Multisig for all admin functions
-- Hardware wallet signing for production
-- Monitoring and alerting infrastructure
-- Incident response procedures
-
----
+- DAO contract with token voting
+- Permissionless validators
+- Community-driven parameter updates
 
 ## Upgrade Path
 
 ### Precompile Upgrades
-
-Precompiles can be upgraded via network upgrade:
-1. Test upgrade on devnet
+Require coordinated network upgrade:
+1. Test on devnet
 2. Deploy to testnet
-3. Validator coordination
-4. Mainnet activation at specific block
+3. Coordinate validators
+4. Activate at specific block height
 
 ### Contract Upgrades
-
-Most contracts are **immutable** by design. To upgrade:
-1. Deploy new contract version
-2. Migrate state/funds via governance
+Most contracts are immutable. To upgrade:
+1. Deploy new version
+2. Migrate state via governance
 3. Update dependencies
 4. Deprecate old contract
 
 ### Network Upgrades
-
-Subnet-EVM upgrades follow Avalanche upgrade process:
+Follow Avalanche upgrade process:
 1. New Subnet-EVM release
-2. Validator upgrade coordination
-3. Activation at agreed timestamp
+2. Validator coordination
+3. Activation timestamp
 4. Monitor for issues
 
----
+## Security Model
+
+### Consensus Security
+- Avalanche Snowman consensus
+- Economic security via validator staking
+- 51% attack requires majority stake
+
+### Contract Security
+- OpenZeppelin base implementations
+- >90% test coverage
+- External audits before mainnet
+- Timelock for critical changes
+
+### Operational Security
+- Multisig for all admin functions
+- Hardware wallet signing required
+- Geographic distribution of signers
+- Incident response procedures
+
+See [Security Guide](../security/README.md) for details.
 
 ## Related Documentation
 
-- [Genesis Configuration](./genesis.md)
-- [Precompile Guide](./precompiles.md)
+- [Precompile Reference](./precompiles.md)
 - [Deployment Guide](../operations/deployment.md)
-- [Security Best Practices](../security/README.md)
-
+- [Security Guide](../security/README.md)
