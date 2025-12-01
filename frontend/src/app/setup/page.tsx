@@ -127,15 +127,50 @@ export default function SetupPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Step 3: Verify Connection</CardTitle>
+              <CardTitle>Step 3: Import WFSH Token</CardTitle>
+              <CardDescription>
+                Add Wrapped FSH to your wallet
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">WFSH Contract Address</Label>
+                <Input readOnly value="0x4Ac1d98D9cEF99EC6546dEd4Bd550b0b287aaD6D" className="font-mono text-sm" />
+              </div>
+
+              <div className="pt-4 border-t">
+                <p className="text-sm text-slate-600 mb-3">
+                  In MetaMask:
+                </p>
+                <ol className="text-sm text-slate-700 space-y-2 list-decimal list-inside">
+                  <li>Switch to the FischChain Local network</li>
+                  <li>Scroll down and click "Import tokens"</li>
+                  <li>Paste the contract address above</li>
+                  <li>Token symbol (WFSH) and decimals (18) should auto-fill</li>
+                  <li>Click "Import"</li>
+                </ol>
+              </div>
+
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-md">
+                <p className="text-xs text-slate-700">
+                  WFSH will show 0 balance until you wrap some FSH. Use the app's Wrap/Unwrap page to convert FSH to WFSH.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Step 4: Verify Connection</CardTitle>
               <CardDescription>
                 Confirm your wallet is configured correctly
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <ol className="text-sm text-slate-700 space-y-2 list-decimal list-inside">
-                <li>Switch to the Fischchain Local network in MetaMask</li>
+                <li>Switch to the FischChain Local network in MetaMask</li>
                 <li>Verify your account shows ~50 billion FSH</li>
+                <li>Verify WFSH token appears in token list (0 balance initially)</li>
                 <li>Return to the app and click "Connect Wallet"</li>
               </ol>
 
