@@ -33,29 +33,19 @@ const config: HardhatUserConfig = {
   networks: {
     hardhat: {
       chainId: 129001,
-      gasPrice: 25000000000,
-    },
-    localhost: {
-      url: "http://127.0.0.1:8545",
-      chainId: 129001,  // Default Hardhat chain ID
+      gasPrice: 1500000000, // 1.5 gwei (slightly above 1 gwei minBaseFee)
     },
     local: {
       url: "http://127.0.0.1:9654/ext/bc/2Um6nTASwKaGDL87vjUCpxKb833Gzh15k2CKbnvWefHuDiQCaX/rpc",
       chainId: 129001,
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      gasPrice: 25000000000,
+      gasPrice: 1500000000, // 1.5 gwei (slightly above 1 gwei minBaseFee)
     },
     fuji: {
-      url: "https://api.avax-test.network/ext/bc/fischchain/rpc",
-      chainId: 129000,
+      url: "https://api.avax-test.network/ext/bc/GjreRe1AQp4X1XLpjuaZqF1EPQCkKhdoDt97bM1exT8L8ATF7/rpc",
+      chainId: 129001,
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      gasPrice: 25000000000,
-    },
-    mainnet: {
-      url: process.env.MAINNET_RPC_URL || "",
-      chainId: 129000,
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      gasPrice: 25000000000,
+      gasPrice: 1500000000, // 1.5 gwei (slightly above 1 gwei minBaseFee)
     },
   },
   gasReporter: {

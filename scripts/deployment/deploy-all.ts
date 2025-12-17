@@ -70,10 +70,15 @@ async function main() {
   deployedContracts.treasury = await treasury.getAddress();
   console.log("✅ Treasury deployed at:", deployedContracts.treasury, "\n");
 
-  // 5. Deploy FeeSplitter (example configuration)
+  // 5. Deploy FeeSplitter (25% each to Treasury, Team, Investors, Ecosystem)
   console.log("📦 Deploying FeeSplitter...");
-  const payees = [deployer.address]; // Replace with actual addresses
-  const shares = [100]; // Replace with actual share distribution
+  const payees = [
+    "0x92a7e205d3b5812d5f6208bd89a60d71b3d37b5e", // Treasury - 25%
+    "0x824f69a81fe0ccc097ad6122e6ec9d1569360604", // Team - 25%
+    "0xc365fd31bb1d23a16f1f0790ffb5cb01c34743e8", // Investors - 25%
+    "0x5d1783e3355e0ba91da9940f42187eba7f99057d", // Ecosystem - 25%
+  ];
+  const shares = [25, 25, 25, 25];
   const FeeSplitter = await ethers.getContractFactory("FeeSplitter");
   const feeSplitter = await FeeSplitter.deploy(payees, shares);
   await feeSplitter.waitForDeployment();

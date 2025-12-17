@@ -1,6 +1,6 @@
-# FischChain Frontend
+# Fischchain Frontend
 
-Web interface for interacting with FischChain contracts.
+Web interface for interacting with Fischchain contracts and managing chain configuration.
 
 ## Setup
 
@@ -16,26 +16,22 @@ Open http://localhost:3000
 
 ## Features
 
-### User Features
-- **Wrap FSH** - Convert FSH into WFSH tokens
-- **MetaMask Integration** - Connect wallet with RainbowKit
-- **Real-time Balances** - See your WFSH balance update
+**User Features**
+- Wrap FSH to WFSH (ERC-20 compatible)
+- Unwrap WFSH back to FSH
+- Real-time balance display for both tokens
+- Wallet connection via RainbowKit
 
 ### Admin Features
 - **Fee Manager** - Adjust gas prices, block limits, and fee parameters
 - **Reward Manager** - Route transaction fees to treasury, validators, or burn
 - **Native Minter** - Mint FSH tokens and manage minting permissions
 
-## How to Use
+**Onboarding**
+- Setup page with MetaMask configuration instructions
+- WFSH token import guide
 
-1. Make sure your local FischChain subnet is running
-2. Start the dev server: `npm run dev`
-3. Open http://localhost:3000
-4. Click "Connect Wallet"
-5. If prompted, add FischChain Local network to MetaMask
-6. Enter an amount and click "Wrap FSH"
-7. Confirm the transaction in MetaMask
-8. Watch your WFSH balance increase!
+## Pages
 
 ## Tech Stack
 
@@ -50,25 +46,26 @@ Open http://localhost:3000
 ```
 frontend/
 ├── src/
-│   ├── app/                    # Next.js pages
-│   │   ├── page.tsx            # Home page (Wrap FSH)
-│   │   ├── layout.tsx          # Root layout
-│   │   ├── providers.tsx       # Web3 providers
-│   │   ├── globals.css         # Global styles
-│   │   └── admin/              # Admin pages
-│   │       ├── layout.tsx      # Admin layout with nav
-│   │       ├── page.tsx        # Admin dashboard
-│   │       ├── fee-manager/    # Gas price controls
-│   │       ├── reward-manager/ # Fee routing controls
-│   │       └── native-minter/  # Minting controls
-│   ├── components/             # React components
-│   │   └── WrapFSH.tsx         # Wrap FSH component
-│   └── lib/                    # Utilities
-│       ├── contracts.ts        # Contract addresses & ABIs
-│       ├── precompiles.ts      # Precompile addresses & ABIs
-│       └── wagmi.ts            # Wagmi configuration
-├── package.json
-└── tsconfig.json
+│   ├── app/
+│   │   ├── page.tsx           # Wrap/unwrap interface
+│   │   ├── layout.tsx         # Root layout
+│   │   ├── providers.tsx      # Web3 providers
+│   │   ├── globals.css        # Tailwind styles
+│   │   ├── setup/             # Wallet setup instructions
+│   │   └── admin/
+│   │       ├── page.tsx       # Admin dashboard
+│   │       ├── layout.tsx     # Admin navigation
+│   │       ├── fee-manager/
+│   │       ├── reward-manager/
+│   │       └── native-minter/
+│   ├── components/
+│   │   ├── WrapFSH.tsx        # Wrap/unwrap component
+│   │   └── ui/                # shadcn/ui components
+│   └── lib/
+│       ├── contracts.ts       # Contract addresses and ABIs
+│       ├── precompiles.ts     # Precompile addresses and ABIs
+│       └── wagmi.ts           # Network and wallet configuration
+└── package.json
 ```
 
 ## Admin Usage
@@ -95,11 +92,4 @@ Navigate to `/admin` or click "Admin" in the nav to access management tools.
 
 Note: Admin functions require appropriate permissions on precompiles. Your connected wallet must have ADMIN or ENABLED roles.
 
-## Next Steps
-
-- Add unwrap functionality to main page
-- Add transaction history
-- Add treasury/fee splitter controls
-- Add validator manager controls
-- Deploy to Vercel
-
+Contract addresses are in `src/lib/contracts.ts`. Update after deploying contracts.
